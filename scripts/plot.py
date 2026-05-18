@@ -181,9 +181,6 @@ def plot_vector_erase():
     plt.xlabel("Vector size")
     plt.ylabel("Average erase time, ns")
 
-    # Для erase оставляем линейный масштаб:
-    # ожидаемая зависимость примерно линейная, O(N).
-
     plt.grid(True)
     plt.legend()
     plt.tight_layout()
@@ -327,6 +324,8 @@ def plot_tree_insert():
     plt.ylabel("Average insert time, ns")
 
     plt.ylim(bottom=0)
+
+    plt.xscale("log")
 
     plt.grid(True)
     plt.legend()
