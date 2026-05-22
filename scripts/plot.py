@@ -9,6 +9,24 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT_DIR / "results" / "raw"
 PLOTS_DIR = ROOT_DIR / "results" / "plots"
 
+INT_SIZE_BYTES = 4
+
+CACHE_SIZES_BYTES = {
+    "L1d": 48 * 1024,
+    "L2": 2048 * 1024,
+    "L3": 36864 * 1024,
+}
+
+
+def format_bytes(size_bytes: int) -> str:
+    if size_bytes >= 1024 * 1024:
+        return f"{size_bytes / (1024 * 1024):.0f} MiB"
+
+    if size_bytes >= 1024:
+        return f"{size_bytes / 1024:.0f} KiB"
+
+    return f"{size_bytes} B"
+
 
 def read_vector_capacity_csv(path: Path):
     iterations = []
@@ -88,15 +106,35 @@ def plot_random_access():
 
     plt.figure(figsize=(10, 6))
 
-    plt.plot(sizes, average_times, marker="o", label="std::vector")
+    plt.plot(
+        sizes,
+        average_times,
+        marker="o",
+        label="std::vector random access"
+    )
 
-    plt.title("std::vector: average random access time")
-    plt.xlabel("Vector size")
+    for cache_name, cache_size_bytes in CACHE_SIZES_BYTES.items():
+        cache_elements = cache_size_bytes // INT_SIZE_BYTES
+
+        if min(sizes) <= cache_elements <= max(sizes):
+            plt.axvline(
+                cache_elements,
+                linestyle="--",
+                linewidth=1,
+                label=(
+                    f"{cache_name}: "
+                    f"{format_bytes(cache_size_bytes)} "
+                    f"≈ {cache_elements:,} int"
+                ).replace(",", " ")
+            )
+
+    plt.title("std::vector: average random access time and CPU cache sizes")
+    plt.xlabel("Vector size, elements of int")
     plt.ylabel("Average access time, ns")
 
     plt.xscale("log")
 
-    plt.grid(True)
+    plt.grid(True, which="both")
     plt.legend()
     plt.tight_layout()
 
@@ -104,7 +142,6 @@ def plot_random_access():
     plt.close()
 
     print(f"Generated: {output_path}")
-
 
 def plot_vector_insert():
     input_path = RAW_DIR / "vector_insert.csv"

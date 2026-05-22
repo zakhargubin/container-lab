@@ -234,15 +234,29 @@ void runVectorCapacityBenchmark(
 void runVectorRandomAccessBenchmark(
     const std::filesystem::path& outputPath
 ) {
+    constexpr std::size_t l1dElements = 48 * 1024 / sizeof(int);
+    constexpr std::size_t l2Elements = 2048 * 1024 / sizeof(int);
+    constexpr std::size_t l3Elements = 36864 * 1024 / sizeof(int);
+
     const std::vector<std::size_t> sizes = {
-        1'000,
-        3'000,
-        10'000,
-        30'000,
-        100'000,
-        300'000,
-        1'000'000,
-        2'500'000
+        1'000,          // ~4 KiB
+        4'000,          // ~16 KiB
+        8'000,          // ~32 KiB
+        l1dElements,    // 48 KiB, L1d
+        16'000,         // ~64 KiB
+        32'000,         // ~128 KiB
+        64'000,         // ~256 KiB
+        128'000,        // ~512 KiB
+        256'000,        // ~1 MiB
+        l2Elements,     // 2 MiB, L2
+        1'000'000,      // ~4 MiB
+        2'500'000,      // ~10 MiB
+        5'000'000,      // ~20 MiB
+        l3Elements,     // 36 MiB, L3
+        12'000'000,     // ~48 MiB
+        20'000'000,     // ~80 MiB
+        40'000'000,     // ~160 MiB
+        64'000'000      // ~256 MiB
     };
 
     constexpr std::size_t accessesPerRepeat = 5'000'000;
@@ -252,13 +266,14 @@ void runVectorRandomAccessBenchmark(
 
     CsvWriter csv(outputPath);
     csv.writeRow(
-        "container",
-        "operation",
-        "size",
-        "repeat",
-        "access_count",
-        "avg_time_ns",
-        "checksum"
+    "container",
+    "operation",
+    "size",
+    "working_set_bytes",
+    "repeat",
+    "access_count",
+    "avg_time_ns",
+    "checksum"
     );
 
     for (const std::size_t size : sizes) {
@@ -290,14 +305,15 @@ void runVectorRandomAccessBenchmark(
                 totalTimeNs / static_cast<double>(accessesPerRepeat);
 
             csv.writeRow(
-                "vector",
-                "random_access",
-                size,
-                repeat,
-                accessesPerRepeat,
-                averageTimeNs,
-                checksum
-            );
+ 		   "vector",
+ 		   "random_access",
+  		  size,
+  		  size * sizeof(int),
+   		 repeat,
+   		 accessesPerRepeat,
+   		 averageTimeNs,
+    		checksum
+    	    );
         }
     }
 }
